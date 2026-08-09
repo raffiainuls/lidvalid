@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import { Copy, SearchCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -8,8 +9,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pager } from "@/components/drilldown/pager";
 import { useRunTableRowlevel } from "@/hooks/use-runs";
+import { cn } from "@/lib/utils";
 import type { MissingFindingRow } from "@/lib/types";
+
+const DIRECTION = {
+  missing_in_target: {
+    label: "Hilang di TARGET",
+    className: "bg-status-error-bg text-status-error ring-status-error-border",
+  },
+  missing_in_source: {
+    label: "Hilang di SOURCE",
+    className: "bg-status-fail-bg text-status-fail ring-status-fail-border",
+  },
+} as const;
 
 export function MissingTab({
   runId,
@@ -37,57 +52,70 @@ export function MissingTab({
           <Copy className="size-3.5" /> Copy key: hilang di SOURCE
         </Button>
       </div>
-      <Table>
+
+      <Table containerClassName="rounded-lg border">
         <TableHeader>
-          <TableRow>
-            <TableHead>Arah</TableHead>
-            <TableHead>Key</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
             <TableRow>
-              <TableCell colSpan={2} className="text-center text-sm text-muted-foreground">
-                Memuat…
-              </TableCell>
+              <TableHead className="w-52">Arah</TableHead>
+              <TableHead>Key</TableHead>
             </TableRow>
-          ) : rows.length ? (
-            rows.map((f, i) => (
-              <TableRow key={i}>
-                <TableCell className="font-mono text-xs">
-                  {f.finding_type === "missing_in_target"
-                    ? "target tidak punya (hilang di target)"
-                    : "source tidak punya (hilang di source)"}
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              // Skeleton rows rather than a "Memuat…" line: the table keeps its
+              // height across the load, so the tab doesn't jump when data lands.
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i} className="hover:bg-transparent">
+                  <TableCell>
+                    <Skeleton className="h-4 w-36" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-full max-w-md" />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : rows.length ? (
+              rows.map((f, i) => {
+                const dir = DIRECTION[f.finding_type as keyof typeof DIRECTION] ?? DIRECTION.missing_in_target;
+                return (
+                  <TableRow key={i}>
+                    <TableCell>
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset",
+                          dir.className,
+                        )}
+                      >
+                        {dir.label}
+                      </span>
+                    </TableCell>
+                    <TableCell className="max-w-xl truncate font-mono text-xs" title={f.row_key}>
+                      {f.row_key}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={2} className="p-0">
+                  <EmptyState
+                    icon={SearchCheck}
+                    title="Tidak ada missing key"
+                    description="Setiap baris di satu sisi punya pasangannya di sisi lain."
+                  />
                 </TableCell>
-                <TableCell className="font-mono text-xs">{f.row_key}</TableCell>
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={2} className="text-center text-sm text-muted-foreground">
-                Tidak ada missing key.
-              </TableCell>
-            </TableRow>
           )}
         </TableBody>
       </Table>
-      {data && data.total_pages > 1 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>
-            Halaman {data.page} / {data.total_pages} ({data.page_size} baris/halaman)
-          </span>
-          <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-            <ChevronLeft className="size-3.5" /> Sebelumnya
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={page >= data.total_pages}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Berikutnya <ChevronRight className="size-3.5" />
-          </Button>
-        </div>
+
+      {data && (
+        <Pager
+          page={data.page}
+          totalPages={data.total_pages}
+          pageSize={data.page_size}
+          onPageChange={onPageChange}
+        />
       )}
     </div>
   );

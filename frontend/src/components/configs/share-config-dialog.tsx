@@ -101,9 +101,13 @@ export function ShareConfigDialog({
         </DialogHeader>
 
         <div className="grid gap-2">
-          <Label className="text-xs text-muted-foreground">Sudah dibagikan ke</Label>
+          {/* Was a <Label> with no control to label -- a section heading, so it
+              is now marked up as one. */}
+          <h3 className="font-mono text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            Sudah dibagikan ke
+          </h3>
           {isLoading ? (
-            <Skeleton className="h-16" />
+            <Skeleton className="h-16 rounded-lg" />
           ) : shares && shares.length ? (
             <div className="grid gap-2">
               {shares.map((s) => (
@@ -116,7 +120,10 @@ export function ShareConfigDialog({
                     value={s.permission}
                     onValueChange={(v) => handlePermissionChange(s.id, v as ConfigSharePermission)}
                   >
-                    <SelectTrigger className="h-8 w-[9.5rem] text-xs">
+                    <SelectTrigger
+                      className="h-8 w-[9.5rem] text-xs"
+                      aria-label={`Level akses untuk ${s.username}`}
+                    >
                       <SelectValue>{permissionLabel(s.permission)}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -148,16 +155,24 @@ export function ShareConfigDialog({
         </div>
 
         <form className="grid gap-3 border-t pt-4" onSubmit={handleAdd}>
-          <Label className="text-xs text-muted-foreground">Bagikan ke user baru</Label>
+          <h3 className="font-mono text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            Bagikan ke user baru
+          </h3>
           <div className="flex gap-2">
-            <Input
-              placeholder="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="flex-1"
-            />
+            <div className="grid flex-1 gap-1.5">
+              <Label htmlFor="share-username" className="sr-only">
+                Username
+              </Label>
+              <Input
+                id="share-username"
+                placeholder="Username"
+                autoComplete="off"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
             <Select value={permission} onValueChange={(v) => setPermission(v as ConfigSharePermission)}>
-              <SelectTrigger className="w-[9.5rem] text-xs">
+              <SelectTrigger className="w-[9.5rem] text-xs" aria-label="Level akses">
                 <SelectValue>{permissionLabel(permission)}</SelectValue>
               </SelectTrigger>
               <SelectContent>

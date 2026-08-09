@@ -200,8 +200,10 @@ function MatchPill({ ok, children }: { ok: boolean; children: React.ReactNode })
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium",
-        ok ? "bg-status-pass-bg text-status-pass" : "bg-status-fail-bg text-status-fail",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset",
+        ok
+          ? "bg-status-pass-bg text-status-pass ring-status-pass-border"
+          : "bg-status-fail-bg text-status-fail ring-status-fail-border",
       )}
     >
       {ok ? <Check className="size-3.5" /> : <X className="size-3.5" />}
@@ -234,7 +236,7 @@ function DemoTable({
     step === "missing" && scenario.missingId !== null && scenario.missingSide !== side;
 
   return (
-    <div className="flex-1 rounded-xl border bg-card p-4 shadow-sm">
+    <div className="flex-1 rounded-xl border bg-card p-4 shadow-card">
       <div className="mb-3 flex items-center gap-2 font-mono text-xs text-muted-foreground uppercase">
         <Database className="size-4" /> {title}
       </div>
@@ -298,18 +300,27 @@ function DemoTable({
 export function ValidationDemo() {
   const [scenarioIdx, setScenarioIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
+  // The demo advanced itself every 5s with no way to stop it, which is exactly
+  // what WCAG 2.2.2 (Pause, Stop, Hide) is about: a reader who is slower than
+  // the timer can never finish a step. It now yields permanently the moment the
+  // visitor steers it themselves, and never starts at all under reduced-motion.
+  const [autoPlay, setAutoPlay] = useState(true);
   const scenario = SCENARIOS[scenarioIdx];
 
   useEffect(() => {
+    if (!autoPlay) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setTimeout(() => setStepIdx((s) => (s + 1) % STEPS.length), 5000);
     return () => clearTimeout(t);
-  }, [stepIdx, scenarioIdx]);
+  }, [stepIdx, scenarioIdx, autoPlay]);
 
   function selectScenario(i: number) {
+    setAutoPlay(false);
     setScenarioIdx(i);
     setStepIdx(0);
   }
   function goToStep(i: number) {
+    setAutoPlay(false);
     setStepIdx((i + STEPS.length) % STEPS.length);
   }
 
@@ -328,17 +339,18 @@ export function ValidationDemo() {
     <div className="mx-auto mt-10 max-w-5xl">
       {/* Scenario switcher */}
       <div className="mb-6 flex justify-center">
-        <div className="inline-flex flex-wrap justify-center gap-1 rounded-xl border bg-card p-1 shadow-sm">
+        <div className="inline-flex flex-wrap justify-center gap-1 rounded-xl border bg-card p-1 shadow-card">
           {SCENARIOS.map((s, i) => (
             <button
               key={s.key}
               type="button"
+              aria-pressed={i === scenarioIdx}
               onClick={() => selectScenario(i)}
               className={cn(
-                "rounded-lg px-4 py-2 text-sm font-medium transition-colors",
+                "cursor-pointer rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-200",
                 i === scenarioIdx
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-muted",
+                  ? "bg-primary text-primary-foreground shadow-card"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               {s.tabLabel}
@@ -375,7 +387,7 @@ export function ValidationDemo() {
           type="button"
           aria-label="Tahap sebelumnya"
           onClick={() => goToStep(stepIdx - 1)}
-          className="flex h-12 shrink-0 items-center justify-center rounded-xl border bg-card px-3 shadow-sm transition-colors hover:bg-muted sm:h-auto"
+          className="flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border bg-card px-3 shadow-card transition-colors hover:bg-muted sm:h-auto"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -496,25 +508,34 @@ export function ValidationDemo() {
           type="button"
           aria-label="Tahap berikutnya"
           onClick={() => goToStep(stepIdx + 1)}
-          className="flex h-12 shrink-0 items-center justify-center rounded-xl border bg-card px-3 shadow-sm transition-colors hover:bg-muted sm:h-auto"
+          className="flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border bg-card px-3 shadow-card transition-colors hover:bg-muted sm:h-auto"
         >
           <ChevronRight className="size-5" />
         </button>
       </div>
 
-      {/* Progress dots */}
-      <div className="mt-4 flex justify-center gap-2">
+      {/* Progress dots. The dot is 8px tall for looks, but the button around it
+          is a full 44x44 target -- the bare 8px dot was well under the minimum
+          and effectively un-tappable on a phone. */}
+      <div className="mt-2 flex justify-center">
         {STEPS.map((s, i) => (
           <button
             key={s.key}
             type="button"
             aria-label={s.label}
+            aria-current={i === stepIdx ? "step" : undefined}
             onClick={() => goToStep(i)}
-            className={cn(
-              "h-2 rounded-full transition-all",
-              i === stepIdx ? "w-8 bg-primary" : "w-2 bg-border hover:bg-muted-foreground/40",
-            )}
-          />
+            className="group/dot flex size-11 cursor-pointer items-center justify-center"
+          >
+            <span
+              className={cn(
+                "h-2 rounded-full transition-all duration-200",
+                i === stepIdx
+                  ? "w-8 bg-primary"
+                  : "w-2 bg-border group-hover/dot:bg-muted-foreground/50",
+              )}
+            />
+          </button>
         ))}
       </div>
     </div>

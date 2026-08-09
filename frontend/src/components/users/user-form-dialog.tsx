@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldError } from "@/components/ui/field-error";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -125,25 +126,29 @@ export function UserFormDialog({
 
         {isEdit ? (
           <form className="grid gap-4" onSubmit={editForm.handleSubmit(onSubmitEdit)}>
-            <div className="grid gap-2">
-              <Label htmlFor="display_name">Nama Tampilan</Label>
-              <Input id="display_name" {...editForm.register("display_name")} />
+            <div className="grid gap-1.5">
+              <Label htmlFor="edit-display-name">Nama Tampilan</Label>
+              <Input id="edit-display-name" {...editForm.register("display_name")} />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" type="text" {...editForm.register("username")} />
-              {editForm.formState.errors.username && (
-                <p className="text-xs text-destructive">{editForm.formState.errors.username.message}</p>
-              )}
+            <div className="grid gap-1.5">
+              <Label htmlFor="edit-username">Username</Label>
+              <Input
+                id="edit-username"
+                type="text"
+                aria-invalid={!!editForm.formState.errors.username}
+                aria-describedby={editForm.formState.errors.username ? "edit-username-error" : undefined}
+                {...editForm.register("username")}
+              />
+              <FieldError id="edit-username-error" message={editForm.formState.errors.username?.message} />
             </div>
-            <div className="grid gap-2">
-              <Label>Role</Label>
+            <div className="grid gap-1.5">
+              <Label htmlFor="edit-role">Role</Label>
               <Select
                 value={roleValue}
                 onValueChange={(v) => editForm.setValue("role", v as Role)}
                 disabled={isSelf}
               >
-                <SelectTrigger>
+                <SelectTrigger id="edit-role">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -167,7 +172,7 @@ export function UserFormDialog({
               </Label>
             </div>
             {isSelf && (
-              <p className="text-xs text-muted-foreground">
+              <p className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
                 Tidak bisa menurunkan role atau menonaktifkan akun sendiri — supaya tidak ada yang
                 terkunci keluar tanpa admin lain yang bisa membatalkannya.
               </p>
@@ -183,28 +188,45 @@ export function UserFormDialog({
           </form>
         ) : (
           <form className="grid gap-4" onSubmit={createForm.handleSubmit(onSubmitCreate)}>
-            <div className="grid gap-2">
+            <div className="grid gap-1.5">
               <Label htmlFor="c-display_name">Nama Tampilan</Label>
               <Input id="c-display_name" {...createForm.register("display_name")} />
             </div>
-            <div className="grid gap-2">
+            <div className="grid gap-1.5">
               <Label htmlFor="c-username">Username</Label>
-              <Input id="c-username" type="text" {...createForm.register("username")} />
-              {createForm.formState.errors.username && (
-                <p className="text-xs text-destructive">{createForm.formState.errors.username.message}</p>
-              )}
+              <Input
+                id="c-username"
+                type="text"
+                aria-invalid={!!createForm.formState.errors.username}
+                aria-describedby={createForm.formState.errors.username ? "c-username-error" : undefined}
+                {...createForm.register("username")}
+              />
+              <FieldError id="c-username-error" message={createForm.formState.errors.username?.message} />
             </div>
-            <div className="grid gap-2">
+            <div className="grid gap-1.5">
               <Label htmlFor="c-password">Password</Label>
-              <Input id="c-password" type="password" autoComplete="new-password" {...createForm.register("password")} />
-              {createForm.formState.errors.password && (
-                <p className="text-xs text-destructive">{createForm.formState.errors.password.message}</p>
+              <Input
+                id="c-password"
+                type="password"
+                autoComplete="new-password"
+                aria-invalid={!!createForm.formState.errors.password}
+                aria-describedby={
+                  createForm.formState.errors.password ? "c-password-error" : "c-password-hint"
+                }
+                {...createForm.register("password")}
+              />
+              {createForm.formState.errors.password ? (
+                <FieldError id="c-password-error" message={createForm.formState.errors.password.message} />
+              ) : (
+                <p id="c-password-hint" className="text-xs text-muted-foreground">
+                  Minimal 8 karakter.
+                </p>
               )}
             </div>
-            <div className="grid gap-2">
-              <Label>Role</Label>
+            <div className="grid gap-1.5">
+              <Label htmlFor="c-role">Role</Label>
               <Select value={roleValue} onValueChange={(v) => createForm.setValue("role", v as Role)}>
-                <SelectTrigger>
+                <SelectTrigger id="c-role">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

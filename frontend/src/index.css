@@ -2,12 +2,17 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    /* Data-dense dashboards live or die on the numeric column staying aligned;
+       Geist Mono ships tabular figures, which the previous generic `font-mono`
+       system fallback did not guarantee across macOS/Windows/Linux. */
+    --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,23 +54,39 @@
 
     /* Status semantics (pass/fail/error/running/off) -- carried over from
        the old app.css design system, exposed as Tailwind utilities
-       (bg-status-pass-bg text-status-pass, etc.) for the run/table pills. */
+       (bg-status-pass-bg text-status-pass, etc.) for the run/table pills.
+       The `-border` step is new: it lets a status pill carry a visible edge
+       so the pill still reads as a distinct object at low-contrast display
+       settings, instead of depending on the fill alone. */
     --color-status-pass: var(--status-pass);
     --color-status-pass-bg: var(--status-pass-bg);
+    --color-status-pass-border: var(--status-pass-border);
     --color-status-fail: var(--status-fail);
     --color-status-fail-bg: var(--status-fail-bg);
+    --color-status-fail-border: var(--status-fail-border);
     --color-status-error: var(--status-error);
     --color-status-error-bg: var(--status-error-bg);
+    --color-status-error-border: var(--status-error-border);
     --color-status-running: var(--status-running);
     --color-status-running-bg: var(--status-running-bg);
+    --color-status-running-border: var(--status-running-border);
     --color-status-off: var(--status-off);
     --color-status-off-bg: var(--status-off-bg);
+    --color-status-off-border: var(--status-off-border);
 }
 
 /* Palette carried over from app/static/app.css (the pre-rewrite Jinja2 UI)
    so the React rewrite keeps LidValid's brand identity (teal accent, status
    colors) instead of shadcn's default neutral zinc theme -- only the
-   component polish/spacing/motion comes from shadcn, not the hue. */
+   component polish/spacing/motion comes from shadcn, not the hue.
+
+   The light-mode status hues were darkened from their original values: the
+   pills render 11px semibold text on a tinted background, and the originals
+   sat at 3.3-4.3:1 against that tint (large-text AA only). Every foreground
+   token below now clears 4.5:1 on BOTH its own tint and the page/card
+   background, so the same token is safe as pill text and as standalone
+   colored text (the KPI numbers on run-detail/config-status). Dark mode was
+   already >=5.2:1 throughout and is unchanged. */
 :root {
     --background: #f4f5f4;
     --foreground: #20272b;
@@ -78,19 +99,19 @@
     --secondary: #e2f0ee;
     --secondary-foreground: #0b5c53;
     --muted: #eceff0;
-    --muted-foreground: #67737a;
+    --muted-foreground: #5e6a71;
     --accent: #eceff0;
     --accent-foreground: #20272b;
-    --destructive: #b3554d;
+    --destructive: #a64e47;
     --destructive-foreground: #ffffff;
     --border: #dde2e4;
     --input: #dde2e4;
     --ring: #0e7569;
     --chart-1: #0e7569;
-    --chart-2: #3f6fae;
-    --chart-3: #2e8a5f;
-    --chart-4: #b07818;
-    --chart-5: #b3554d;
+    --chart-2: #3d6ba8;
+    --chart-3: #287853;
+    --chart-4: #906214;
+    --chart-5: #a64e47;
     --radius: 0.5rem;
     --sidebar: #ffffff;
     --sidebar-foreground: #20272b;
@@ -101,16 +122,28 @@
     --sidebar-border: #dde2e4;
     --sidebar-ring: #0e7569;
 
-    --status-pass: #2e8a5f;
+    --status-pass: #287853;
     --status-pass-bg: #e3f2ea;
-    --status-fail: #b07818;
+    --status-pass-border: #a9d6bf;
+    --status-fail: #906214;
     --status-fail-bg: #f8eed7;
-    --status-error: #b3554d;
+    --status-fail-border: #e0c489;
+    --status-error: #a64e47;
     --status-error-bg: #f9e7e5;
-    --status-running: #3f6fae;
+    --status-error-border: #e5b5b0;
+    --status-running: #3d6ba8;
     --status-running-bg: #e5edf7;
-    --status-off: #67737a;
+    --status-running-border: #b0c8e5;
+    --status-off: #616d73;
     --status-off-bg: #eceff0;
+    --status-off-border: #cdd4d7;
+
+    /* Elevation. A dashboard reads as layered planes (page -> card -> popover),
+       and a shared 3-step scale keeps that hierarchy from being re-invented
+       with ad-hoc shadow-sm/shadow-lg per page. */
+    --shadow-card: 0 1px 2px 0 rgb(32 39 43 / 0.04), 0 1px 3px 0 rgb(32 39 43 / 0.06);
+    --shadow-raised: 0 2px 4px -1px rgb(32 39 43 / 0.06), 0 6px 14px -4px rgb(32 39 43 / 0.10);
+    --shadow-overlay: 0 8px 16px -6px rgb(32 39 43 / 0.12), 0 20px 40px -12px rgb(32 39 43 / 0.18);
 }
 
 .dark {
@@ -149,14 +182,34 @@
 
     --status-pass: #5cc492;
     --status-pass-bg: #173328;
+    --status-pass-border: #2c5c45;
     --status-fail: #d9a94e;
     --status-fail-bg: #37301a;
+    --status-fail-border: #63522a;
     --status-error: #e08a82;
     --status-error-bg: #3a2321;
+    --status-error-border: #68403c;
     --status-running: #7ba7dd;
     --status-running-bg: #1d2b3d;
+    --status-running-border: #35516f;
     --status-off: #93a0a7;
     --status-off-bg: #262d31;
+    --status-off-border: #434d53;
+
+    --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.24), 0 1px 3px 0 rgb(0 0 0 / 0.32);
+    --shadow-raised: 0 2px 4px -1px rgb(0 0 0 / 0.32), 0 6px 14px -4px rgb(0 0 0 / 0.44);
+    --shadow-overlay: 0 8px 16px -6px rgb(0 0 0 / 0.44), 0 20px 40px -12px rgb(0 0 0 / 0.56);
+}
+
+/* Motion scale. Every transition/animation in the app resolves to one of
+   these three durations so nothing drifts outside the 150-300ms band where
+   UI motion still reads as responsive rather than sluggish. */
+:root {
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+    --dur-slow: 320ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @layer base {
@@ -165,8 +218,122 @@
     }
   body {
     @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
     }
   html {
     @apply font-sans;
+    }
+
+  /* Keyboard users get one consistent, always-visible focus ring app-wide
+     rather than per-component variants (some shadcn primitives ship one,
+     plain <a>/<tr> did not). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+    }
+
+  /* Every number in this app is meant to be compared down a column --
+     row counts, diffs, timestamps, latencies. Proportional figures make
+     those columns ragged. */
+  code, pre, kbd, samp, .font-mono, [class*="font-mono"] {
+    font-variant-numeric: tabular-nums;
+    }
+
+  ::selection {
+    background-color: color-mix(in oklch, var(--primary) 24%, transparent);
+    }
+
+  /* Dense pages stack several independently-scrolling panels (event logs,
+     drilldown tables); the default macOS overlay bar is invisible until you
+     already started scrolling, which hides that the panel is scrollable. */
+  @supports (scrollbar-width: thin) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklch, var(--foreground) 20%, transparent) transparent;
+      }
+    }
+}
+
+@layer utilities {
+  /* Entrance motion. Applied to page sections and grid items; the stagger
+     variant walks a CSS-only nth-child delay so no JS scheduling is needed. */
+  @keyframes lv-rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+    }
+  @keyframes lv-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+    }
+  /* A running validation is the one status that is genuinely still changing;
+     the pulse says "live" without a spinner competing with the page. */
+  @keyframes lv-pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.4; transform: scale(0.8); }
+    }
+
+  .animate-rise {
+    animation: lv-rise var(--dur-slow) var(--ease-out) both;
+    }
+  .animate-fade {
+    animation: lv-fade var(--dur-base) var(--ease-out) both;
+    }
+  .animate-pulse-dot {
+    animation: lv-pulse-dot 1.6s var(--ease-in-out) infinite;
+    }
+
+  .stagger-children > * {
+    animation: lv-rise var(--dur-slow) var(--ease-out) both;
+    }
+  .stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger-children > *:nth-child(2) { animation-delay: 40ms; }
+  .stagger-children > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger-children > *:nth-child(4) { animation-delay: 120ms; }
+  .stagger-children > *:nth-child(5) { animation-delay: 160ms; }
+  .stagger-children > *:nth-child(6) { animation-delay: 200ms; }
+  .stagger-children > *:nth-child(n+7) { animation-delay: 240ms; }
+
+  /* Scroll-linked reveal for the long marketing page. Gated behind @supports
+     because it is Chromium-only today -- everywhere else the section is simply
+     visible from the start, which is the correct fallback for content that
+     must never depend on an animation to be readable. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal-on-scroll {
+        animation: lv-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 22%;
+        }
+      }
+    }
+
+  .shadow-card { box-shadow: var(--shadow-card); }
+  .shadow-raised { box-shadow: var(--shadow-raised); }
+  .shadow-overlay { box-shadow: var(--shadow-overlay); }
+
+  /* Dense tables need the header to survive a long scroll. Applied on the
+     scroll container, not the page, so each panel keeps its own header. */
+  .sticky-head thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--card);
+    box-shadow: inset 0 -1px 0 0 var(--border);
+    }
+}
+
+/* Users who asked their OS to reduce motion get the layout, not the movement.
+   Transitions collapse to near-zero rather than 0 so state changes still fire
+   transitionend handlers. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
     }
 }
