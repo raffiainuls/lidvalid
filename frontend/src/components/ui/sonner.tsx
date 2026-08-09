@@ -1,13 +1,18 @@
-import { useTheme } from "next-themes"
+// The app's own ThemeProvider, not next-themes' -- shadcn ships this file
+// wired to next-themes, but nothing in this app mounts a NextThemesProvider,
+// so `useTheme()` always fell back to "system". Toasts therefore followed the
+// OS preference and ignored the in-app theme toggle entirely: pick Light while
+// the OS is dark and every toast still came up dark.
+import { useTheme } from "@/hooks/use-theme"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const { theme } = useTheme()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={theme}
       className="toaster group"
       icons={{
         success: (

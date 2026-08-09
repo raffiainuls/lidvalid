@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Search, X } from "lucide-react";
+import { Copy, Eye, Plus, Search, TableProperties, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Select,
   SelectContent,
@@ -206,65 +208,91 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
   return (
     <div className="grid gap-3">
       {readOnly && (
-        <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-          Anda cuma punya akses lihat ke config ini -- pemetaan tabel tidak bisa diubah.
+        <p className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+          <Eye className="size-3.5 shrink-0" aria-hidden />
+          Anda cuma punya akses lihat ke config ini — pemetaan tabel tidak bisa diubah.
         </p>
       )}
 
+      {/* The two bulk-fill shortcuts used to be loose rows of controls with
+          their explanation trailing off to the right as a bare <span>. Grouping
+          each into a labelled panel makes it obvious they are optional helpers,
+          not required fields of the table below. */}
       {!readOnly && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            placeholder="prefix target, mis. raw_"
-            value={prefix}
-            onChange={(e) => setPrefix(e.target.value)}
-            className="h-8 w-56"
-          />
-          <Button size="sm" variant="outline" onClick={handleSuggest} disabled={suggestMutation.isPending}>
-            <Search className="size-3.5" /> Auto-suggest dari koneksi
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            key columns (termasuk composite) otomatis diisi dari PRIMARY KEY (MySQL) / sorting key (ClickHouse)
-          </span>
-        </div>
-      )}
+        <div className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor="suggest-prefix" className="text-xs">
+              Auto-suggest dari koneksi
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                id="suggest-prefix"
+                placeholder="prefix target, mis. raw_"
+                value={prefix}
+                onChange={(e) => setPrefix(e.target.value)}
+                className="h-8 flex-1"
+              />
+              <Button size="sm" variant="outline" onClick={handleSuggest} disabled={suggestMutation.isPending}>
+                <Search className="size-3.5" /> Suggest
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Key columns (termasuk composite) otomatis diisi dari PRIMARY KEY (MySQL) / sorting key
+              (ClickHouse).
+            </p>
+          </div>
 
-      {!readOnly && config.configs_for_copy.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={copyFromId} onValueChange={setCopyFromId}>
-            <SelectTrigger className="h-8 w-64">
-              <SelectValue placeholder="Pilih config sumber" />
-            </SelectTrigger>
-            <SelectContent>
-              {config.configs_for_copy.map((c) => (
-                <SelectItem key={c.id} value={String(c.id)}>
-                  {c.name} ({c.table_count} tabel)
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant="outline" onClick={handleCopyFrom} disabled={copyFromMutation.isPending || !copyFromId}>
-            ⧉ Salin pemetaan dari config ini
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            tabel yang sudah ada dilewati, sisanya masuk sebagai baris baru untuk direview
-          </span>
+          {config.configs_for_copy.length > 0 && (
+            <div className="grid gap-1.5">
+              <Label htmlFor="copy-from-config" className="text-xs">
+                Salin pemetaan dari config lain
+              </Label>
+              <div className="flex gap-2">
+                <Select value={copyFromId} onValueChange={setCopyFromId}>
+                  <SelectTrigger id="copy-from-config" className="h-8 flex-1">
+                    <SelectValue placeholder="Pilih config sumber" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {config.configs_for_copy.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name} ({c.table_count} tabel)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleCopyFrom}
+                  disabled={copyFromMutation.isPending || !copyFromId}
+                >
+                  <Copy className="size-3.5" /> Salin
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Tabel yang sudah ada dilewati, sisanya masuk sebagai baris baru untuk direview.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
       <fieldset disabled={readOnly} className="contents">
-      <div className="overflow-x-auto rounded-md border">
+      <div className="overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[1100px] border-collapse text-sm">
           <thead>
-            <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-              <th className="sticky left-0 z-10 min-w-40 bg-muted/50 p-2">Source table</th>
-              <th className="sticky left-40 z-10 min-w-40 bg-muted/50 p-2">Target table</th>
-              <th className="min-w-36 p-2">Key columns</th>
-              <th className="min-w-32 p-2">Chunk col</th>
-              <th className="min-w-32 p-2">Date col</th>
-              <th className="min-w-32 p-2">Exclude</th>
-              <th className="min-w-32 p-2">Mode override</th>
-              <th className="p-2">Aktif</th>
-              <th className="p-2" />
+            <tr className="border-b bg-muted/60 text-left text-xs tracking-wide text-muted-foreground uppercase">
+              <th className="sticky left-0 z-10 min-w-40 bg-muted/60 px-3 py-2 font-medium">Source table</th>
+              <th className="sticky left-40 z-10 min-w-40 bg-muted/60 px-3 py-2 font-medium">Target table</th>
+              <th className="min-w-36 px-3 py-2 font-medium">Key columns</th>
+              <th className="min-w-32 px-3 py-2 font-medium">Chunk col</th>
+              <th className="min-w-32 px-3 py-2 font-medium">Date col</th>
+              <th className="min-w-32 px-3 py-2 font-medium">Exclude</th>
+              <th className="min-w-32 px-3 py-2 font-medium">Mode override</th>
+              <th className="px-3 py-2 text-center font-medium">Aktif</th>
+              <th className="px-3 py-2">
+                <span className="sr-only">Hapus baris</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -272,10 +300,14 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
               const cols = tableColumns[row.source_table];
               const known = !!cols?.length;
               return (
-                <tr key={row.clientId} className="border-b align-top last:border-0">
-                  <td className="sticky left-0 z-10 bg-background p-2">
+                <tr key={row.clientId} className="border-b align-top transition-colors last:border-0 hover:bg-muted/40">
+                  {/* bg-card, not bg-background: this table sits inside a Card,
+                      so the frozen columns have to match the card surface or
+                      they show as a grey stripe over white while scrolling. */}
+                  <td className="sticky left-0 z-10 bg-card px-3 py-2">
                     <Input
                       value={row.source_table}
+                      aria-label="Source table"
                       onChange={(e) => updateRow(row.clientId, { source_table: e.target.value })}
                       className="h-8"
                     />
@@ -293,19 +325,21 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
                       </Button>
                     )}
                   </td>
-                  <td className="sticky left-40 z-10 bg-background p-2">
+                  <td className="sticky left-40 z-10 bg-card px-3 py-2">
                     <Input
                       value={row.target_table}
+                      aria-label="Target table"
                       onChange={(e) => updateRow(row.clientId, { target_table: e.target.value })}
                       className="h-8"
                     />
                   </td>
-                  <td className="p-2">
+                  <td className="px-3 py-2">
                     {known ? (
                       <select
                         multiple
                         size={3}
-                        className="w-full rounded-md border bg-background px-2 py-1 text-xs"
+                        className="w-full rounded-lg border border-input bg-transparent px-2 py-1 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                        aria-label="Key columns"
                         value={row.key_columns}
                         onChange={(e) =>
                           updateRow(row.clientId, {
@@ -322,6 +356,7 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
                     ) : (
                       <Input
                         className="h-8"
+                        aria-label="Key columns (pisahkan dengan koma)"
                         value={row.key_columns.join(",")}
                         onChange={(e) =>
                           updateRow(row.clientId, {
@@ -342,13 +377,13 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
                       </p>
                     )}
                   </td>
-                  <td className="p-2">
+                  <td className="px-3 py-2">
                     {known ? (
                       <Select
                         value={row.chunk_column || NONE}
                         onValueChange={(v) => updateRow(row.clientId, { chunk_column: v === NONE ? "" : v })}
                       >
-                        <SelectTrigger className="h-8 text-xs">
+                        <SelectTrigger className="h-8 text-xs" aria-label="Chunk column">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -363,18 +398,19 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
                     ) : (
                       <Input
                         className="h-8"
+                        aria-label="Chunk column"
                         value={row.chunk_column}
                         onChange={(e) => updateRow(row.clientId, { chunk_column: e.target.value })}
                       />
                     )}
                   </td>
-                  <td className="p-2">
+                  <td className="px-3 py-2">
                     {known ? (
                       <Select
                         value={row.date_column || NONE}
                         onValueChange={(v) => updateRow(row.clientId, { date_column: v === NONE ? "" : v })}
                       >
-                        <SelectTrigger className="h-8 text-xs">
+                        <SelectTrigger className="h-8 text-xs" aria-label="Date column">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -389,17 +425,19 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
                     ) : (
                       <Input
                         className="h-8"
+                        aria-label="Date column"
                         value={row.date_column}
                         onChange={(e) => updateRow(row.clientId, { date_column: e.target.value })}
                       />
                     )}
                   </td>
-                  <td className="p-2">
+                  <td className="px-3 py-2">
                     {known ? (
                       <select
                         multiple
                         size={3}
-                        className="w-full rounded-md border bg-background px-2 py-1 text-xs"
+                        className="w-full rounded-lg border border-input bg-transparent px-2 py-1 text-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                        aria-label="Kolom yang dikecualikan"
                         value={row.exclude_columns}
                         onChange={(e) =>
                           updateRow(row.clientId, {
@@ -416,6 +454,7 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
                     ) : (
                       <Input
                         className="h-8"
+                        aria-label="Kolom yang dikecualikan (pisahkan dengan koma)"
                         value={row.exclude_columns.join(",")}
                         onChange={(e) =>
                           updateRow(row.clientId, {
@@ -425,12 +464,12 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
                       />
                     )}
                   </td>
-                  <td className="p-2">
+                  <td className="px-3 py-2">
                     <Select
                       value={row.mode_override || DEFAULT_MODE}
                       onValueChange={(v) => updateRow(row.clientId, { mode_override: v === DEFAULT_MODE ? "" : v })}
                     >
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger className="h-8 text-xs" aria-label="Mode override">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -443,17 +482,19 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
                       </SelectContent>
                     </Select>
                   </td>
-                  <td className="p-2 text-center">
+                  <td className="px-3 py-2 text-center">
                     <Checkbox
+                      aria-label={`Aktifkan ${row.source_table || "baris ini"}`}
                       checked={row.enabled}
                       onCheckedChange={(v) => updateRow(row.clientId, { enabled: v === true })}
                     />
                   </td>
-                  <td className="p-2">
+                  <td className="px-3 py-2">
                     <Button
-                      size="icon"
+                      size="icon-sm"
                       variant="ghost"
-                      className="size-6 text-muted-foreground hover:text-destructive"
+                      className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      aria-label={`Hapus baris ${row.source_table || "kosong"}`}
                       onClick={() => removeRow(row.clientId)}
                     >
                       <X className="size-3.5" />
@@ -464,8 +505,16 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
             })}
             {!rows.length && (
               <tr>
-                <td colSpan={9} className="p-4 text-center text-sm text-muted-foreground">
-                  Belum ada pemetaan tabel. Pakai auto-suggest atau tambah baris manual.
+                <td colSpan={9}>
+                  <EmptyState
+                    icon={TableProperties}
+                    title="Belum ada pemetaan tabel"
+                    description={
+                      readOnly
+                        ? "Pemilik config belum memetakan tabel apa pun."
+                        : "Pakai auto-suggest di atas untuk mengisi otomatis dari koneksi, atau tambah baris manual."
+                    }
+                  />
                 </td>
               </tr>
             )}
@@ -473,7 +522,7 @@ export function TableMappingEditor({ config, readOnly = false }: { config: Confi
         </table>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap justify-between gap-2">
         <Button variant="outline" onClick={() => setRows((prev) => [...prev, blankRow()])}>
           <Plus className="size-4" /> Tambah baris
         </Button>

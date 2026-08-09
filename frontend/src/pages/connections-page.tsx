@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Pencil, Plug, PlugZap, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +22,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { StatusBadge } from "@/components/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { ConnectionFormDialog } from "@/components/connections/connection-form-dialog";
 import { useConnections, useDeleteConnection, useTestConnection } from "@/hooks/use-connections";
 import { ApiError } from "@/lib/api";
@@ -77,20 +80,23 @@ export default function ConnectionsPage() {
   }
 
   return (
-    <div className="grid gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Connections</h1>
-        <Button onClick={openCreate}>
-          <Plus className="size-4" /> Tambah Koneksi
-        </Button>
-      </div>
+    <div className="grid gap-5">
+      <PageHeader
+        title="Connections"
+        description="Kredensial database source dan target. Semua kredensial disimpan terenkripsi."
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="size-4" /> Tambah Koneksi
+          </Button>
+        }
+      />
 
-      <Card>
+      <Card className="shadow-card">
         <CardContent>
           {isLoading ? (
             <div className="grid gap-2">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-10" />
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 rounded-lg" />
               ))}
             </div>
           ) : (
@@ -110,7 +116,11 @@ export default function ConnectionsPage() {
                   connections.map((conn) => (
                     <TableRow key={conn.id}>
                       <TableCell className="font-medium">{conn.name}</TableCell>
-                      <TableCell className="font-mono text-xs">{conn.engine}</TableCell>
+                      <TableCell>
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                          {conn.engine}
+                        </span>
+                      </TableCell>
                       <TableCell className="font-mono text-xs">
                         {conn.host}
                         {conn.port ? `:${conn.port}` : ""}
@@ -122,7 +132,10 @@ export default function ConnectionsPage() {
                           label={CONN_STATUS_LABEL[conn.status]}
                         />
                         {conn.last_test_message && (
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          <p
+                            className="mt-1 max-w-52 truncate text-xs text-muted-foreground"
+                            title={conn.last_test_message}
+                          >
                             {conn.last_test_message}
                           </p>
                         )}
@@ -135,22 +148,41 @@ export default function ConnectionsPage() {
                             onClick={() => handleTest(conn)}
                             disabled={testMutation.isPending}
                           >
-                            Test
+                            <PlugZap className="size-3.5" /> Test
                           </Button>
                           <Button size="sm" variant="outline" onClick={() => openEdit(conn)}>
-                            Edit
+                            <Pencil className="size-3.5" /> Edit
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => setDeleting(conn)}>
-                            Hapus
-                          </Button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="icon-sm"
+                                variant="destructive"
+                                aria-label={`Hapus koneksi ${conn.name}`}
+                                onClick={() => setDeleting(conn)}
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Hapus koneksi</TooltipContent>
+                          </Tooltip>
                         </div>
                       </TableCell>
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center text-sm text-muted-foreground">
-                      Belum ada koneksi.
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={6} className="p-0">
+                      <EmptyState
+                        icon={Plug}
+                        title="Belum ada koneksi"
+                        description="Tambahkan minimal dua koneksi — satu sebagai source, satu sebagai target — sebelum membuat config."
+                        action={
+                          <Button size="sm" onClick={openCreate}>
+                            <Plus className="size-4" /> Tambah Koneksi Pertama
+                          </Button>
+                        }
+                      />
                     </TableCell>
                   </TableRow>
                 )}

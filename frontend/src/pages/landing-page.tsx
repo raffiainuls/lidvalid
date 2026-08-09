@@ -33,6 +33,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ValidationDemo } from "@/components/landing/validation-demo";
 import { cn } from "@/lib/utils";
 
@@ -145,6 +146,16 @@ const STAT_TYPE_METRICS = [
   { icon: CalendarClock, label: "Kolom Tanggal & Waktu", metrics: ["Rentang Min–Max", "Checksum Selisih Hari"] },
 ];
 
+// Numbers the product is actually measured by, placed directly under the hero:
+// the operations-landing pattern puts key indicators before the explanation,
+// because a visitor decides whether to keep reading from the scale, not the prose.
+const METRICS = [
+  { value: "7", label: "Engine didukung", sub: "MySQL sampai AWS Athena" },
+  { value: "5", label: "Lapisan pengecekan", sub: "Struktur sampai row-level" },
+  { value: "2", label: "Tier validasi", sub: "Agregat lalu eskalasi" },
+  { value: "1", label: "Platform", sub: "Satu alur untuk semua engine" },
+];
+
 const FEATURES = [
   {
     icon: Layers,
@@ -219,6 +230,13 @@ const STEPS = [
   },
 ];
 
+const NAV_LINKS = [
+  { href: "#tentang", label: "Tentang" },
+  { href: "#proses", label: "Cara Kerja" },
+  { href: "#fitur", label: "Fitur" },
+  { href: "#use-case", label: "Use Case" },
+];
+
 function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <p className="mb-3 text-center font-mono text-xs font-semibold tracking-widest text-primary uppercase">
@@ -227,97 +245,173 @@ function Eyebrow({ children }: { children: ReactNode }) {
   );
 }
 
+/** One rhythm for every band on the page: same vertical padding, same max
+ *  width, same alternating surface -- previously each section repeated its own
+ *  `py-20`/`max-w-*`/`bg-muted/30` combination and they had already drifted. */
+function Section({
+  id,
+  tinted = false,
+  width = "wide",
+  className,
+  children,
+}: {
+  id?: string;
+  tinted?: boolean;
+  width?: "wide" | "narrow" | "prose";
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className={cn(
+        "reveal-on-scroll scroll-mt-16 border-t py-16 sm:py-20",
+        tinted && "bg-muted/40",
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto px-6",
+          width === "wide" && "max-w-6xl",
+          width === "narrow" && "max-w-4xl",
+          width === "prose" && "max-w-3xl",
+        )}
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
 export default function LandingPage() {
   return (
     <div className="flex min-h-svh flex-col scroll-smooth">
-      <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2 font-semibold">
-            <ShieldCheck className="size-5 text-primary" />
-            LidValid
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" asChild>
-              <Link to="/register">Daftar</Link>
-            </Button>
-            <Button asChild>
-              <Link to="/login">Masuk</Link>
-            </Button>
-          </div>
-        </div>
-      </header>
+        <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
+            <a href="#top" className="flex items-center gap-2 font-semibold">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-card">
+                <ShieldCheck className="size-4" />
+              </span>
+              LidValid
+            </a>
 
-      <main className="flex-1">
-        {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div className="absolute top-[-10%] left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
-            <div className="absolute top-1/3 left-[10%] h-64 w-64 rounded-full bg-status-running/10 blur-3xl" />
-            <div className="absolute top-1/4 right-[8%] h-64 w-64 rounded-full bg-status-pass/10 blur-3xl" />
-          </div>
+            {/* In-page nav: the page is long enough that landing at the top with
+                no map means scrolling past three sections to find the one you
+                came for. */}
+            <nav aria-label="Bagian halaman" className="hidden items-center gap-1 lg:flex">
+              {NAV_LINKS.map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  className="rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </nav>
 
-          <div className="mx-auto max-w-6xl px-6 pt-20 pb-24 text-center">
-            <Badge variant="secondary" className="mb-6 px-3 py-1 text-xs">
-              <Sparkles className="size-3" /> 7 Engine Didukung — MySQL sampai AWS Athena
-            </Badge>
-            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl md:text-6xl">
-              Validasi data,
-              <br />
-              <span className="text-primary">tuntas sampai baris terakhir.</span>
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground text-balance">
-              LidValid membandingkan data sumber dan target lintas 7 engine — MySQL, PostgreSQL,
-              Oracle, ClickHouse, AWS Athena, Alibaba MaxCompute, dan SQLite — dari ringkasan
-              agregat sampai ke baris & kolom persis yang berbeda, dalam satu platform.
-            </p>
-            <div className="mt-8 flex items-center justify-center gap-3">
-              <Button size="lg" className="shadow-lg shadow-primary/20" asChild>
-                <Link to="/login">
-                  Masuk ke Dashboard <ArrowRight className="size-4" />
-                </Link>
+            <div className="flex items-center gap-1.5">
+              <ThemeToggle />
+              <Button variant="ghost" asChild className="hidden sm:inline-flex">
+                <Link to="/register">Daftar</Link>
               </Button>
-              <Button size="lg" variant="outline" asChild>
-                <a href="#tentang">Pelajari Lebih Lanjut</a>
+              <Button asChild>
+                <Link to="/login">Masuk</Link>
               </Button>
             </div>
+          </div>
+        </header>
 
-            {/* Mini visual: source -> LidValid -> target. Source & target
-                support the exact same 7 engines symmetrically -- shown
-                identically on both sides rather than implying a fixed pairing. */}
-            <div className="mx-auto mt-16 flex max-w-2xl items-center justify-center gap-3 sm:gap-6">
-              <div className="flex-1 rounded-xl border bg-card p-4 shadow-sm">
-                <p className="font-mono text-xs text-muted-foreground">SOURCE</p>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {["MySQL", "PostgreSQL", "Oracle", "+4 lainnya"].map((e) => (
-                    <Badge key={e} variant="outline" className="text-[10px]">
-                      {e}
-                    </Badge>
-                  ))}
-                </div>
+        <main className="flex-1">
+          {/* Hero */}
+          <section id="top" className="relative overflow-hidden">
+            <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+              <div className="absolute top-[-10%] left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
+              <div className="absolute top-1/3 left-[10%] h-64 w-64 rounded-full bg-status-running/10 blur-3xl" />
+              <div className="absolute top-1/4 right-[8%] h-64 w-64 rounded-full bg-status-pass/10 blur-3xl" />
+            </div>
+
+            <div className="mx-auto max-w-6xl px-6 pt-16 pb-20 text-center sm:pt-20">
+              <Badge variant="secondary" className="mb-6 h-auto px-3 py-1 text-xs">
+                <Sparkles className="size-3" /> 7 Engine Didukung — MySQL sampai AWS Athena
+              </Badge>
+              <h1 className="animate-rise text-4xl font-semibold tracking-tight text-balance sm:text-5xl md:text-6xl">
+                Validasi data,
+                <br />
+                <span className="text-primary">tuntas sampai baris terakhir.</span>
+              </h1>
+              <p className="mx-auto mt-6 max-w-2xl text-lg text-balance text-muted-foreground">
+                LidValid membandingkan data sumber dan target lintas 7 engine — MySQL, PostgreSQL,
+                Oracle, ClickHouse, AWS Athena, Alibaba MaxCompute, dan SQLite — dari ringkasan
+                agregat sampai ke baris & kolom persis yang berbeda, dalam satu platform.
+              </p>
+              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <Button size="lg" className="w-full shadow-raised sm:w-auto" asChild>
+                  <Link to="/login">
+                    Masuk ke Dashboard <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+                <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
+                  <a href="#tentang">Pelajari Lebih Lanjut</a>
+                </Button>
               </div>
-              <div className="flex flex-col items-center gap-1">
-                <div className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/30">
-                  <ShieldCheck className="size-5" />
+
+              {/* Mini visual: source -> LidValid -> target. Source & target
+                  support the exact same 7 engines symmetrically -- shown
+                  identically on both sides rather than implying a fixed pairing. */}
+              <div className="mx-auto mt-14 flex max-w-2xl items-stretch justify-center gap-3 sm:gap-6">
+                <div className="flex-1 rounded-xl border bg-card p-4 text-left shadow-card">
+                  <p className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                    Source
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {["MySQL", "PostgreSQL", "Oracle", "+4 lainnya"].map((e) => (
+                      <Badge key={e} variant="outline" className="text-[10px]">
+                        {e}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
-                <span className="font-mono text-[10px] text-muted-foreground">LidValid</span>
-              </div>
-              <div className="flex-1 rounded-xl border bg-card p-4 shadow-sm">
-                <p className="font-mono text-xs text-muted-foreground">TARGET</p>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {["ClickHouse", "Athena", "MaxCompute", "+4 lainnya"].map((e) => (
-                    <Badge key={e} variant="outline" className="text-[10px]">
-                      {e}
-                    </Badge>
-                  ))}
+                <div className="flex flex-col items-center justify-center gap-1">
+                  <div className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-raised">
+                    <ShieldCheck className="size-5" />
+                  </div>
+                  <span className="font-mono text-[10px] text-muted-foreground">LidValid</span>
+                </div>
+                <div className="flex-1 rounded-xl border bg-card p-4 text-left shadow-card">
+                  <p className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                    Target
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {["ClickHouse", "Athena", "MaxCompute", "+4 lainnya"].map((e) => (
+                      <Badge key={e} variant="outline" className="text-[10px]">
+                        {e}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Apa itu & kenapa */}
-        <section id="tentang" className="border-t bg-muted/30 py-20">
-          <div className="mx-auto max-w-6xl px-6">
+          {/* Key indicators */}
+          <section className="border-t bg-muted/40 py-10">
+            <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-6 md:grid-cols-4">
+              {METRICS.map((m) => (
+                <div key={m.label} className="text-center">
+                  <dd className="font-mono text-3xl font-semibold tabular-nums text-primary">
+                    {m.value}
+                  </dd>
+                  <dt className="mt-1 text-sm font-medium">{m.label}</dt>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{m.sub}</p>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {/* Apa itu & kenapa */}
+          <Section id="tentang" tinted>
             <div className="mx-auto max-w-3xl text-center">
               <Eyebrow>Tentang LidValid</Eyebrow>
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Apa Itu LidValid?</h2>
@@ -332,44 +426,42 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="mt-14 overflow-hidden rounded-2xl border bg-card shadow-sm">
+            <div className="mt-12 overflow-hidden rounded-2xl border bg-card shadow-card">
               <div className="grid divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
                 <div className="bg-status-fail-bg/40 p-6">
                   <p className="flex items-center gap-2 font-medium text-status-fail">
-                    <X className="size-4" /> Tanpa LidValid
+                    <X className="size-4" aria-hidden /> Tanpa LidValid
                   </p>
-                  <div className="mt-4 space-y-4">
+                  <ul className="mt-4 space-y-4">
                     {WHY_PAIRS.map((w) => (
-                      <p key={w.id} className="text-sm text-muted-foreground">
+                      <li key={w.id} className="text-sm text-muted-foreground">
                         {w.without}
-                      </p>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
                 <div className="bg-status-pass-bg/40 p-6">
                   <p className="flex items-center gap-2 font-medium text-status-pass">
-                    <Check className="size-4" /> Dengan LidValid
+                    <Check className="size-4" aria-hidden /> Dengan LidValid
                   </p>
-                  <div className="mt-4 space-y-4">
+                  <ul className="mt-4 space-y-4">
                     {WHY_PAIRS.map((w) => (
-                      <p key={w.id} className="text-sm text-muted-foreground">
+                      <li key={w.id} className="text-sm text-muted-foreground">
                         {w.with}
-                      </p>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </Section>
 
-        {/* Latar belakang / sejarah */}
-        <section id="sejarah" className="border-t py-20">
-          <div className="mx-auto max-w-3xl px-6">
+          {/* Latar belakang / sejarah */}
+          <Section id="sejarah" width="prose">
             <div className="text-center">
               <Eyebrow>Latar Belakang</Eyebrow>
               <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/10">
-                <History className="size-6 text-primary" />
+                <History className="size-6 text-primary" aria-hidden />
               </div>
             </div>
             <div className="mt-6 space-y-4 text-muted-foreground">
@@ -393,12 +485,10 @@ export default function LandingPage() {
                 untuk semua tabel, baru investigasi mendalam untuk yang benar-benar bermasalah.
               </blockquote>
             </div>
-          </div>
-        </section>
+          </Section>
 
-        {/* Proses validasi berlapis */}
-        <section id="proses" className="border-t bg-muted/30 py-20">
-          <div className="mx-auto max-w-4xl px-6">
+          {/* Proses validasi berlapis */}
+          <Section id="proses" tinted width="narrow">
             <div className="text-center">
               <Eyebrow>Bagaimana Cara Kerjanya</Eyebrow>
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Proses Validasi Berlapis</h2>
@@ -410,18 +500,18 @@ export default function LandingPage() {
             </div>
 
             {/* Diagram arsitektur: Sumber/Target -> Tier 1 -> cabang PASS/FAIL -> Tier 2 -> Drilldown */}
-            <div className="mt-14 flex flex-col items-center">
+            <div className="mt-12 flex flex-col items-center">
               <div className="flex w-full max-w-md items-center gap-3">
-                <div className="flex flex-1 items-center gap-2 rounded-xl border bg-card px-4 py-3 shadow-sm">
-                  <Database className="size-4 shrink-0 text-muted-foreground" />
+                <div className="flex flex-1 items-center gap-2 rounded-xl border bg-card px-4 py-3 shadow-card">
+                  <Database className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="text-sm font-medium">DB Sumber</span>
                 </div>
-                <div className="flex flex-1 items-center gap-2 rounded-xl border bg-card px-4 py-3 shadow-sm">
-                  <Database className="size-4 shrink-0 text-muted-foreground" />
+                <div className="flex flex-1 items-center gap-2 rounded-xl border bg-card px-4 py-3 shadow-card">
+                  <Database className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="text-sm font-medium">DB Target</span>
                 </div>
               </div>
-              <ArrowDown className="my-2 size-5 text-muted-foreground" />
+              <ArrowDown className="my-2 size-5 text-muted-foreground" aria-hidden />
             </div>
 
             <div className="space-y-6">
@@ -429,7 +519,7 @@ export default function LandingPage() {
                 <div key={group.tier}>
                   <div
                     className={cn(
-                      "rounded-2xl border-2 p-6",
+                      "rounded-2xl border-2 p-5 sm:p-6",
                       group.tone === "primary"
                         ? "border-primary/30 bg-primary/5"
                         : "border-status-running/30 bg-status-running-bg/40",
@@ -448,11 +538,16 @@ export default function LandingPage() {
                       </span>
                       <span className="text-sm font-medium text-muted-foreground">{group.tierLabel}</span>
                     </div>
-                    <div className={cn("grid gap-4", group.items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+                    <div
+                      className={cn(
+                        "grid gap-4",
+                        group.items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+                      )}
+                    >
                       {group.items.map((layer, i) => (
                         <div
                           key={layer.title}
-                          className="group rounded-xl border bg-card p-5 transition-all hover:-translate-y-0.5 hover:shadow-md"
+                          className="group rounded-xl border bg-card p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-raised"
                         >
                           <div className="flex items-center gap-3">
                             <div
@@ -465,7 +560,10 @@ export default function LandingPage() {
                             >
                               {groupIdx === 0 ? i + 1 : i + 4}
                             </div>
-                            <layer.icon className="size-5 text-muted-foreground transition-colors group-hover:text-primary" />
+                            <layer.icon
+                              className="size-5 text-muted-foreground transition-colors group-hover:text-primary"
+                              aria-hidden
+                            />
                           </div>
                           <h3 className="mt-3 text-sm font-medium">{layer.title}</h3>
                           <p className="mt-2 text-xs text-muted-foreground">{layer.desc}</p>
@@ -489,7 +587,7 @@ export default function LandingPage() {
                           {STAT_TYPE_METRICS.map((t) => (
                             <div key={t.label} className="rounded-lg border bg-card p-3">
                               <div className="flex items-center gap-1.5">
-                                <t.icon className="size-3.5 text-primary" />
+                                <t.icon className="size-3.5 text-primary" aria-hidden />
                                 <span className="text-xs font-semibold">{t.label}</span>
                               </div>
                               <div className="mt-2 flex flex-wrap gap-1">
@@ -507,11 +605,11 @@ export default function LandingPage() {
                   </div>
                   {groupIdx === 0 && (
                     <div className="flex flex-col items-center gap-3 py-3">
-                      <div className="flex items-center gap-2 rounded-full border border-status-pass/40 bg-status-pass-bg px-4 py-1.5 text-xs font-medium text-status-pass">
-                        <Check className="size-3.5" /> PASS — semua metrik cocok, tabel valid (selesai di sini)
+                      <div className="flex items-center gap-2 rounded-full border border-status-pass-border bg-status-pass-bg px-4 py-1.5 text-xs font-medium text-status-pass">
+                        <Check className="size-3.5" aria-hidden /> PASS — semua metrik cocok, tabel valid (selesai di sini)
                       </div>
                       <div className="flex flex-col items-center gap-1 text-status-fail">
-                        <ArrowDown className="size-5" />
+                        <ArrowDown className="size-5" aria-hidden />
                         <span className="text-center text-xs font-medium">
                           FAIL — ada metrik yang beda, eskalasi ke Tier 2
                         </span>
@@ -521,9 +619,9 @@ export default function LandingPage() {
                 </div>
               ))}
               <div className="flex flex-col items-center pt-1">
-                <ArrowDown className="size-5 text-muted-foreground" />
-                <div className="mt-2 flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm font-medium shadow-sm">
-                  <SearchCode className="size-4 text-primary" /> Drilldown: baris & kolom persis yang beda
+                <ArrowDown className="size-5 text-muted-foreground" aria-hidden />
+                <div className="mt-2 flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm font-medium shadow-card">
+                  <SearchCode className="size-4 text-primary" aria-hidden /> Drilldown: baris & kolom persis yang beda
                 </div>
               </div>
             </div>
@@ -538,25 +636,23 @@ export default function LandingPage() {
               </p>
             </div>
             <ValidationDemo />
-          </div>
-        </section>
+          </Section>
 
-        {/* Features */}
-        <section id="fitur" className="border-t py-20">
-          <div className="mx-auto max-w-6xl px-6">
+          {/* Features */}
+          <Section id="fitur">
             <div className="text-center">
               <Eyebrow>Fitur</Eyebrow>
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Semua yang Dibutuhkan Tim Data</h2>
             </div>
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map((f) => (
                 <Card
                   key={f.title}
-                  className="border-none shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
+                  className="shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-raised"
                 >
-                  <CardContent className="pt-2">
-                    <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
-                      <f.icon className="size-6 text-primary" />
+                  <CardContent>
+                    <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10">
+                      <f.icon className="size-5 text-primary" aria-hidden />
                     </div>
                     <h3 className="mt-4 font-medium">{f.title}</h3>
                     <p className="mt-2 text-sm text-muted-foreground">{f.desc}</p>
@@ -564,12 +660,10 @@ export default function LandingPage() {
                 </Card>
               ))}
             </div>
-          </div>
-        </section>
+          </Section>
 
-        {/* Use cases */}
-        <section id="use-case" className="border-t bg-muted/30 py-20">
-          <div className="mx-auto max-w-6xl px-6">
+          {/* Use cases */}
+          <Section id="use-case" tinted>
             <div className="text-center">
               <Eyebrow>Use Case</Eyebrow>
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Cocok Untuk Apa Saja?</h2>
@@ -582,10 +676,10 @@ export default function LandingPage() {
               {USE_CASES.map((u) => (
                 <div
                   key={u.title}
-                  className="flex gap-4 rounded-xl border bg-card p-5 transition-all hover:-translate-y-0.5 hover:shadow-md"
+                  className="flex gap-4 rounded-xl border bg-card p-5 shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-raised"
                 >
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                    <u.icon className="size-5 text-primary" />
+                    <u.icon className="size-5 text-primary" aria-hidden />
                   </div>
                   <div>
                     <h3 className="font-medium">{u.title}</h3>
@@ -594,60 +688,59 @@ export default function LandingPage() {
                 </div>
               ))}
             </div>
-          </div>
-        </section>
+          </Section>
 
-        {/* How it works */}
-        <section className="border-t py-20">
-          <div className="mx-auto max-w-6xl px-6">
+          {/* How it works */}
+          <Section>
             <div className="text-center">
               <Eyebrow>Mulai Pakai</Eyebrow>
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Cara Kerja</h2>
             </div>
-            <div className="relative mt-14 grid gap-10 sm:grid-cols-3">
-              <div className="absolute top-6 right-0 left-0 hidden h-px bg-border sm:block" />
+            <ol className="relative mt-12 grid gap-10 sm:grid-cols-3">
+              <div aria-hidden className="absolute top-6 right-0 left-0 hidden h-px bg-border sm:block" />
               {STEPS.map((s, i) => (
-                <div key={s.title} className="relative text-center">
-                  <div className="relative mx-auto flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/20">
-                    <s.icon className="size-6" />
+                <li key={s.title} className="relative text-center">
+                  <div className="relative mx-auto flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-raised">
+                    <s.icon className="size-5" aria-hidden />
                   </div>
                   <h3 className="mt-4 font-medium">
                     {i + 1}. {s.title}
                   </h3>
                   <p className="mt-2 text-sm text-muted-foreground">{s.desc}</p>
-                </div>
+                </li>
               ))}
-            </div>
-          </div>
-        </section>
+            </ol>
+          </Section>
 
-        {/* Closing CTA */}
-        <section className="border-t bg-muted/30 py-20">
-          <div className="mx-auto max-w-2xl px-6 text-center">
+          {/* Closing CTA */}
+          <Section tinted width="prose" className="text-center">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Siap mulai validasi?</h2>
-            <p className="mt-3 text-muted-foreground">
-              Buat akun sendiri dan langsung mulai kelola Connection & Config milik Anda -- tidak
+            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+              Buat akun sendiri dan langsung mulai kelola Connection &amp; Config milik Anda — tidak
               perlu menunggu diundang admin.
             </p>
-            <div className="mt-8 flex items-center justify-center gap-3">
-              <Button size="lg" className="shadow-lg shadow-primary/20" asChild>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Button size="lg" className="w-full shadow-raised sm:w-auto" asChild>
                 <Link to="/register">
                   Buat Akun <ArrowRight className="size-4" />
                 </Link>
               </Button>
-              <Button size="lg" variant="outline" asChild>
+              <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
                 <Link to="/login">Sudah Punya Akun</Link>
               </Button>
             </div>
-          </div>
-        </section>
-      </main>
+          </Section>
+        </main>
 
-      <footer className="border-t py-8">
-        <div className="mx-auto max-w-6xl px-6 text-center text-sm text-muted-foreground">
-          LidValid — alat validasi data internal. &copy; {new Date().getFullYear()}.
-        </div>
-      </footer>
+        <footer className="border-t py-8">
+          <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 px-6 text-center text-sm text-muted-foreground sm:flex-row sm:justify-between sm:text-left">
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="size-4 text-primary" aria-hidden />
+              LidValid — alat validasi data internal.
+            </span>
+            <span className="font-mono text-xs">&copy; {new Date().getFullYear()}</span>
+          </div>
+        </footer>
     </div>
   );
 }

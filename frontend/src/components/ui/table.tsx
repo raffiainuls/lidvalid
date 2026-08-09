@@ -2,11 +2,20 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  containerClassName,
+  ...props
+}: React.ComponentProps<"table"> & { containerClassName?: string }) {
   return (
+    // The scroll container is exposed via `containerClassName` because it is
+    // the element that must carry any max-height and border: wrapping <Table>
+    // in a second scrolling div instead creates two nested scroll containers,
+    // and `position: sticky` on the header then resolves against the inner one
+    // (which has no height limit), so the header never actually sticks.
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className={cn("relative w-full overflow-x-auto", containerClassName)}
     >
       <table
         data-slot="table"
@@ -55,7 +64,42 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "border-b transition-colors duration-150 hover:bg-muted/60 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * A row that navigates on click. The plain `<TableRow onClick>` this replaces
+ * was mouse-only: a `<tr>` is not focusable, so keyboard and screen-reader
+ * users had no way to reach the row target at all (only the stray inline link
+ * some rows happened to also contain).
+ */
+function ClickableTableRow({
+  onActivate,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"tr">, "onClick"> & { onActivate: () => void }) {
+  return (
+    <TableRow
+      tabIndex={0}
+      role="link"
+      onClick={onActivate}
+      onKeyDown={(event) => {
+        // Only when the row itself has focus -- otherwise Space typed into a
+        // filter input or Enter on an inline button inside the row would also
+        // trigger the row navigation.
+        if (event.target !== event.currentTarget) return
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          onActivate()
+        }
+      }}
+      className={cn(
+        "cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2",
         className
       )}
       {...props}
@@ -68,7 +112,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "h-9 px-3 text-left align-middle text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}
@@ -81,7 +125,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        "px-3 py-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}
@@ -104,6 +148,7 @@ function TableCaption({
 
 export {
   Table,
+  ClickableTableRow,
   TableHeader,
   TableBody,
   TableFooter,

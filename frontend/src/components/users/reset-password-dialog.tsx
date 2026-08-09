@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldError } from "@/components/ui/field-error";
 import { useResetUserPassword } from "@/hooks/use-users";
 import { ApiError } from "@/lib/api";
 import type { UserAccount } from "@/lib/types";
@@ -68,17 +69,35 @@ export function ResetPasswordDialog({
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
-          <div className="grid gap-2">
-            <Label htmlFor="new_password">Password Baru</Label>
-            <Input id="new_password" type="password" autoComplete="new-password" {...register("new_password")} />
-            {errors.new_password && <p className="text-xs text-destructive">{errors.new_password.message}</p>}
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="confirm_password">Konfirmasi Password</Label>
-            <Input id="confirm_password" type="password" autoComplete="new-password" {...register("confirm_password")} />
-            {errors.confirm_password && (
-              <p className="text-xs text-destructive">{errors.confirm_password.message}</p>
+          <div className="grid gap-1.5">
+            <Label htmlFor="reset-new-password">Password Baru</Label>
+            <Input
+              id="reset-new-password"
+              type="password"
+              autoComplete="new-password"
+              aria-invalid={!!errors.new_password}
+              aria-describedby={errors.new_password ? "reset-new-password-error" : "reset-new-password-hint"}
+              {...register("new_password")}
+            />
+            {errors.new_password ? (
+              <FieldError id="reset-new-password-error" message={errors.new_password.message} />
+            ) : (
+              <p id="reset-new-password-hint" className="text-xs text-muted-foreground">
+                Minimal 8 karakter.
+              </p>
             )}
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="reset-confirm-password">Konfirmasi Password</Label>
+            <Input
+              id="reset-confirm-password"
+              type="password"
+              autoComplete="new-password"
+              aria-invalid={!!errors.confirm_password}
+              aria-describedby={errors.confirm_password ? "reset-confirm-password-error" : undefined}
+              {...register("confirm_password")}
+            />
+            <FieldError id="reset-confirm-password-error" message={errors.confirm_password?.message} />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

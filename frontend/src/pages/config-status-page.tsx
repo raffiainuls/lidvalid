@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Settings } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDashed, RotateCcw, Settings, TableProperties, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,21 +12,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { StatusBadge } from "@/components/status-badge";
+import { StatCard } from "@/components/ui/stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { useConfigStatus, useRerunTable } from "@/hooks/use-configs";
 import { formatDateTime } from "@/lib/format";
 import { ApiError } from "@/lib/api";
-
-function Kpi({ label, value, colorClass }: { label: string; value: number; colorClass?: string }) {
-  return (
-    <Card>
-      <CardContent className="pt-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-        <div className={`mt-2 text-2xl font-semibold ${colorClass ?? ""}`}>{value}</div>
-      </CardContent>
-    </Card>
-  );
-}
 
 export default function ConfigStatusPage() {
   const { id } = useParams();
@@ -45,9 +38,14 @@ export default function ConfigStatusPage() {
 
   if (isLoading || !data) {
     return (
-      <div className="grid gap-4">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64" />
+      <div className="grid gap-5">
+        <Skeleton className="h-9 w-72" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-64 rounded-xl" />
       </div>
     );
   }
@@ -56,28 +54,27 @@ export default function ConfigStatusPage() {
   const other = rows.length - (counts.pass ?? 0) - (counts.fail ?? 0) - (counts.error ?? 0);
 
   return (
-    <div className="grid gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Status Tabel — {data.config.name}</h1>
-        <Button variant="outline" asChild>
-          <Link to={`/configs/${configId}`}>
-            <Settings className="size-4" /> Config
-          </Link>
-        </Button>
-      </div>
-      <p className="-mt-4 text-sm text-muted-foreground">
-        Status TERKINI setiap tabel lintas semua run (bukan cuma run terakhir). Riwayat menampilkan
-        maks. {data.history_limit} run terakhir per tabel, terbaru di kiri.
-      </p>
+    <div className="grid gap-5">
+      <PageHeader
+        title={`Status Tabel — ${data.config.name}`}
+        description={`Status TERKINI setiap tabel lintas semua run (bukan cuma run terakhir). Riwayat menampilkan maks. ${data.history_limit} run terakhir per tabel, terbaru di kiri.`}
+        actions={
+          <Button variant="outline" asChild>
+            <Link to={`/configs/${configId}`}>
+              <Settings className="size-4" /> Config
+            </Link>
+          </Button>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Pass" value={counts.pass ?? 0} colorClass="text-status-pass" />
-        <Kpi label="Fail" value={counts.fail ?? 0} colorClass="text-status-fail" />
-        <Kpi label="Error" value={counts.error ?? 0} colorClass="text-status-error" />
-        <Kpi label="Lainnya / belum pernah run" value={other} />
+      <div className="grid gap-4 stagger-children sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Pass" value={counts.pass ?? 0} tone="pass" icon={CheckCircle2} />
+        <StatCard label="Fail" value={counts.fail ?? 0} tone="fail" icon={AlertTriangle} />
+        <StatCard label="Error" value={counts.error ?? 0} tone="error" icon={X} />
+        <StatCard label="Lainnya / belum pernah run" value={other} icon={CircleDashed} />
       </div>
 
-      <Card>
+      <Card className="shadow-card">
         <CardContent>
           <Table>
             <TableHeader>
@@ -87,7 +84,7 @@ export default function ConfigStatusPage() {
                 <TableHead>Run</TableHead>
                 <TableHead>Selesai</TableHead>
                 <TableHead>Riwayat (baru → lama)</TableHead>
-                <TableHead />
+                <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -95,46 +92,75 @@ export default function ConfigStatusPage() {
                 rows.map((row) => (
                   <TableRow key={row.source_table}>
                     <TableCell className="font-mono text-xs">
-                      {row.source_table} → {row.target_table}
-                      {row.removed && (
-                        <StatusBadge status="skipped" label="dihapus dari config" className="ml-2" />
-                      )}
-                      {!row.removed && !row.enabled && (
-                        <StatusBadge status="skipped" label="nonaktif" className="ml-2" />
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>
+                          {row.source_table} <span className="text-muted-foreground">→</span>{" "}
+                          {row.target_table}
+                        </span>
+                        {row.removed && <StatusBadge status="skipped" label="dihapus dari config" />}
+                        {!row.removed && !row.enabled && (
+                          <StatusBadge status="skipped" label="nonaktif" />
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       {row.latest ? (
-                        <Link to={`/runs/${row.latest.run_id}/tables/${row.latest.id}`}>
+                        <Link
+                          to={`/runs/${row.latest.run_id}/tables/${row.latest.id}`}
+                          className="inline-block rounded-full transition-opacity hover:opacity-80"
+                          aria-label={`Lihat drilldown ${row.source_table} (${row.latest.status})`}
+                        >
                           <StatusBadge status={row.latest.status} />
                         </Link>
                       ) : (
-                        <span className="text-xs text-muted-foreground">belum pernah run</span>
+                        <span className="text-xs text-muted-foreground">Belum pernah run</span>
                       )}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
-                      {row.latest ? <Link to={`/runs/${row.latest.run_id}`}>#{row.latest.run_id}</Link> : "—"}
+                      {row.latest ? (
+                        <Link
+                          to={`/runs/${row.latest.run_id}`}
+                          className="text-primary underline-offset-4 hover:underline"
+                        >
+                          #{row.latest.run_id}
+                        </Link>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
+                    <TableCell className="text-xs tabular-nums text-muted-foreground">
                       {row.latest ? formatDateTime(row.latest.finished_at) : "—"}
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
                         {row.history.length ? (
                           row.history.slice(0, 10).map((h) => (
-                            <Link key={h.id} to={`/runs/${h.run_id}/tables/${h.id}`} title={`Run #${h.run_id} — ${h.status.toUpperCase()}`}>
-                              <StatusBadge status={h.status} label={h.status.slice(0, 4)} />
-                            </Link>
+                            <Tooltip key={h.id}>
+                              <TooltipTrigger asChild>
+                                <Link
+                                  to={`/runs/${h.run_id}/tables/${h.id}`}
+                                  className="inline-block rounded-full transition-transform hover:scale-110"
+                                  aria-label={`Run #${h.run_id} — ${h.status.toUpperCase()}`}
+                                >
+                                  <StatusBadge status={h.status} label={h.status.slice(0, 4)} size="sm" />
+                                </Link>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                Run #{h.run_id} — {h.status.toUpperCase()}
+                              </TooltipContent>
+                            </Tooltip>
                           ))
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
                         {row.history.length > 10 && (
-                          <span className="text-xs text-muted-foreground">+{row.history.length - 10}</span>
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            +{row.history.length - 10}
+                          </span>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right">
                       {!row.removed && row.enabled && (
                         <Button
                           size="sm"
@@ -142,16 +168,27 @@ export default function ConfigStatusPage() {
                           onClick={() => handleRerun(row.source_table)}
                           disabled={rerunMutation.isPending}
                         >
-                          ↻ Re-run
+                          <RotateCcw className="size-3.5" /> Re-run
                         </Button>
                       )}
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-sm text-muted-foreground">
-                    Config ini belum punya tabel.
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={6} className="p-0">
+                    <EmptyState
+                      icon={TableProperties}
+                      title="Config ini belum punya tabel"
+                      description="Tambahkan pemetaan tabel di halaman config sebelum menjalankan validasi."
+                      action={
+                        <Button size="sm" variant="outline" asChild>
+                          <Link to={`/configs/${configId}`}>
+                            <Settings className="size-4" /> Buka Config
+                          </Link>
+                        </Button>
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               )}

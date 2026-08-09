@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { BarChart3, Play, Share2 } from "lucide-react";
+import { ArrowRight, BarChart3, History, Play, Share2, TableProperties } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  ClickableTableRow,
   Table,
   TableBody,
   TableCell,
@@ -20,7 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { TableMappingEditor } from "@/components/configs/table-mapping-editor";
 import { ShareConfigDialog } from "@/components/configs/share-config-dialog";
 import { useConfig, useRunConfig } from "@/hooks/use-configs";
@@ -53,9 +57,10 @@ export default function ConfigDetailPage() {
 
   if (isLoading || !config) {
     return (
-      <div className="grid gap-4">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64" />
+      <div className="grid gap-5">
+        <Skeleton className="h-9 w-64" />
+        <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-48 rounded-xl" />
       </div>
     );
   }
@@ -64,72 +69,92 @@ export default function ConfigDetailPage() {
   const canRun = canEdit || config.shared_permission === "run";
 
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{config.name}</h1>
-        <div className="flex items-center gap-2">
-          {config.can_manage_shares && (
-            <Button variant="outline" onClick={() => setShareOpen(true)}>
-              <Share2 className="size-4" /> Bagikan
-            </Button>
-          )}
-          <Button variant="outline" asChild>
-            <Link to={`/configs/${config.id}/status`}>
-              <BarChart3 className="size-4" /> Status Tabel
-            </Link>
-          </Button>
-          {canRun && (
-            <>
-              <Select value={runMode} onValueChange={setRunMode}>
-                <SelectTrigger className="w-56 font-mono text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={RUN_MODE_DEFAULT}>(pakai default: {config.default_mode})</SelectItem>
-                  {MODE_OVERRIDE_OPTIONS.map((m) => (
-                    <SelectItem key={m.value} value={m.value}>
-                      {m.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button onClick={handleRunNow} disabled={runMutation.isPending}>
-                <Play className="size-4" /> Run Now
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-      <p className="-mt-4 font-mono text-sm text-muted-foreground">
-        {config.source_connection.name} ({config.source_connection.engine}) → {config.target_connection.name} (
-        {config.target_connection.engine}) · {config.tables.length} tabel
-        {!config.is_mine && config.shared_permission && (
+    <div className="grid gap-5">
+      <PageHeader
+        title={config.name}
+        badge={
+          !config.is_mine && config.shared_permission ? (
+            <Badge variant="outline" className="font-normal">
+              Dibagikan oleh {config.owner_username} · {PERMISSION_LABEL[config.shared_permission]}
+            </Badge>
+          ) : undefined
+        }
+        description={
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-xs">
+            <span className="text-foreground">{config.source_connection.name}</span>
+            <span className="text-muted-foreground">({config.source_connection.engine})</span>
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+            <span className="text-foreground">{config.target_connection.name}</span>
+            <span className="text-muted-foreground">({config.target_connection.engine})</span>
+            <span className="text-muted-foreground">· {config.tables.length} tabel</span>
+          </span>
+        }
+        actions={
           <>
-            {" "}
-            · dibagikan oleh <span className="font-medium">{config.owner_username}</span> (
-            {PERMISSION_LABEL[config.shared_permission]})
+            {config.can_manage_shares && (
+              <Button variant="outline" onClick={() => setShareOpen(true)}>
+                <Share2 className="size-4" /> Bagikan
+              </Button>
+            )}
+            <Button variant="outline" asChild>
+              <Link to={`/configs/${config.id}/status`}>
+                <BarChart3 className="size-4" /> Status Tabel
+              </Link>
+            </Button>
+            {canRun && (
+              <>
+                <Select value={runMode} onValueChange={setRunMode}>
+                  <SelectTrigger className="w-56 font-mono text-xs" aria-label="Mode validasi untuk run ini">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={RUN_MODE_DEFAULT}>(pakai default: {config.default_mode})</SelectItem>
+                    {MODE_OVERRIDE_OPTIONS.map((m) => (
+                      <SelectItem key={m.value} value={m.value}>
+                        {m.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button onClick={handleRunNow} disabled={runMutation.isPending}>
+                  <Play className="size-4" />
+                  {runMutation.isPending ? "Memulai…" : "Run Now"}
+                </Button>
+              </>
+            )}
           </>
-        )}
-      </p>
+        }
+      />
 
-      <Card>
+      <Card className="shadow-card">
         <CardHeader>
-          <CardTitle className="text-base">Pemetaan Tabel</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <TableProperties className="size-4 text-primary" aria-hidden />
+            Pemetaan Tabel
+          </CardTitle>
+          <CardDescription>
+            Tabel source dipasangkan ke tabel target, lengkap dengan key column yang dipakai
+            membandingkan baris.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <TableMappingEditor config={config} readOnly={!canEdit} />
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="shadow-card">
         <CardHeader>
-          <CardTitle className="text-base">Riwayat Run</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <History className="size-4 text-primary" aria-hidden />
+            Riwayat Run
+          </CardTitle>
+          <CardDescription>Setiap kali config ini dijalankan, hasilnya tercatat di sini.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>#</TableHead>
+                <TableHead className="w-16">Run</TableHead>
                 <TableHead>Mode</TableHead>
                 <TableHead>Mulai</TableHead>
                 <TableHead>Status</TableHead>
@@ -139,28 +164,38 @@ export default function ConfigDetailPage() {
             <TableBody>
               {config.runs.length ? (
                 config.runs.map((r) => (
-                  <TableRow key={r.id} className="cursor-pointer" onClick={() => navigate(`/runs/${r.id}`)}>
-                    <TableCell>
-                      <Link to={`/runs/${r.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
-                        {r.id}
-                      </Link>
+                  <ClickableTableRow
+                    key={r.id}
+                    aria-label={`Buka run ${r.id}`}
+                    onActivate={() => navigate(`/runs/${r.id}`)}
+                  >
+                    <TableCell className="font-mono text-xs font-medium text-primary">#{r.id}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{r.mode}</TableCell>
+                    <TableCell className="text-xs tabular-nums text-muted-foreground">
+                      {formatDateTime(r.started_at)}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{r.mode}</TableCell>
-                    <TableCell>{formatDateTime(r.started_at)}</TableCell>
                     <TableCell>
                       <StatusBadge status={r.status} />
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-xs tabular-nums text-muted-foreground">
                       {r.summary && Object.keys(r.summary).length
                         ? `${r.summary.pass ?? 0} pass / ${r.summary.fail ?? 0} fail / ${r.summary.error ?? 0} error`
                         : "—"}
                     </TableCell>
-                  </TableRow>
+                  </ClickableTableRow>
                 ))
               ) : (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground">
-                    Belum pernah dijalankan.
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="p-0">
+                    <EmptyState
+                      icon={Play}
+                      title="Belum pernah dijalankan"
+                      description={
+                        canRun
+                          ? "Jalankan config ini lewat tombol Run Now di atas untuk membuat run pertama."
+                          : "Config ini belum punya riwayat run."
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               )}

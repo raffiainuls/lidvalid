@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldError } from "@/components/ui/field-error";
 import {
   Select,
   SelectContent,
@@ -119,16 +120,24 @@ export function ConnectionFormDialog({
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
-          <div className="grid gap-2">
-            <Label htmlFor="name">Nama</Label>
-            <Input id="name" placeholder="mis. MySQL Staging" {...register("name")} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+          <div className="grid gap-1.5">
+            <Label htmlFor="conn-name">Nama</Label>
+            <Input
+              id="conn-name"
+              placeholder="mis. MySQL Staging"
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "conn-name-error" : undefined}
+              {...register("name")}
+            />
+            <FieldError id="conn-name-error" message={errors.name?.message} />
           </div>
 
-          <div className="grid gap-2">
-            <Label>Engine</Label>
+          <div className="grid gap-1.5">
+            {/* The label was a bare <Label> with nothing to point at, so the
+                select had no accessible name at all. */}
+            <Label htmlFor="conn-engine">Engine</Label>
             <Select value={engine} onValueChange={(v) => setValue("engine", v as Engine)}>
-              <SelectTrigger>
+              <SelectTrigger id="conn-engine">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -141,41 +150,64 @@ export function ConnectionFormDialog({
             </Select>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="host">Host (diabaikan untuk engine sqlite)</Label>
-            <Input id="host" placeholder="10.x.x.x atau clickhouse-host.example.com" {...register("host")} />
+          <div className="grid gap-1.5">
+            <Label htmlFor="conn-host">Host</Label>
+            <Input
+              id="conn-host"
+              placeholder="10.x.x.x atau clickhouse-host.example.com"
+              aria-describedby="conn-host-hint"
+              {...register("host")}
+            />
+            {/* Engine-specific caveats moved out of the label and into helper
+                text -- a label should name the field, not carry a footnote. */}
+            <p id="conn-host-hint" className="text-xs text-muted-foreground">
+              Diabaikan untuk engine sqlite.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="port">Port</Label>
+            <div className="grid gap-1.5">
+              <Label htmlFor="conn-port">Port</Label>
               <Input
-                id="port"
+                id="conn-port"
                 type="number"
                 placeholder="3306 / 8123"
                 {...register("port", { valueAsNumber: true })}
               />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" {...register("username")} />
+            <div className="grid gap-1.5">
+              <Label htmlFor="conn-username">Username</Label>
+              <Input id="conn-username" autoComplete="off" {...register("username")} />
             </div>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="database">Database (untuk sqlite: path file .sqlite)</Label>
+          <div className="grid gap-1.5">
+            <Label htmlFor="conn-database">Database</Label>
             <Input
-              id="database"
+              id="conn-database"
               placeholder="staging_db atau /path/ke/demo.sqlite"
+              aria-describedby="conn-database-hint"
               {...register("database")}
             />
+            <p id="conn-database-hint" className="text-xs text-muted-foreground">
+              Untuk sqlite: path ke file .sqlite.
+            </p>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="password">
-              Password {isEdit && <span className="text-muted-foreground">(kosongkan bila tidak diubah)</span>}
-            </Label>
-            <Input id="password" type="password" autoComplete="new-password" {...register("password")} />
+          <div className="grid gap-1.5">
+            <Label htmlFor="conn-password">Password</Label>
+            <Input
+              id="conn-password"
+              type="password"
+              autoComplete="new-password"
+              aria-describedby={isEdit ? "conn-password-hint" : undefined}
+              {...register("password")}
+            />
+            {isEdit && (
+              <p id="conn-password-hint" className="text-xs text-muted-foreground">
+                Kosongkan bila tidak ingin mengubah password.
+              </p>
+            )}
           </div>
 
           <DialogFooter>

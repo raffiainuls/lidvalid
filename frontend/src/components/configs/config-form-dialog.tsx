@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldError } from "@/components/ui/field-error";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -78,22 +79,32 @@ export function ConfigFormDialog({ open, onOpenChange }: { open: boolean; onOpen
           <DialogDescription>Setelah dibuat, lanjutkan ke pemetaan tabel.</DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
-          <div className="grid gap-2">
-            <Label htmlFor="name">Nama</Label>
-            <Input id="name" placeholder="mis. RAW: MySQL vs ClickHouse" {...register("name")} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+          <div className="grid gap-1.5">
+            <Label htmlFor="config-name">Nama</Label>
+            <Input
+              id="config-name"
+              placeholder="mis. RAW: MySQL vs ClickHouse"
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "config-name-error" : undefined}
+              {...register("name")}
+            />
+            <FieldError id="config-name-error" message={errors.name?.message} />
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="description">Deskripsi</Label>
-            <Textarea id="description" rows={2} {...register("description")} />
+          <div className="grid gap-1.5">
+            <Label htmlFor="config-description">Deskripsi</Label>
+            <Textarea id="config-description" rows={2} {...register("description")} />
           </div>
-          <div className="grid gap-2">
-            <Label>Source Connection</Label>
+          <div className="grid gap-1.5">
+            <Label htmlFor="config-source">Source Connection</Label>
             <Select
               value={sourceId ? String(sourceId) : undefined}
               onValueChange={(v) => setValue("source_connection_id", Number(v))}
             >
-              <SelectTrigger>
+              <SelectTrigger
+                id="config-source"
+                aria-invalid={!!errors.source_connection_id}
+                aria-describedby={errors.source_connection_id ? "config-source-error" : undefined}
+              >
                 <SelectValue placeholder="Pilih koneksi" />
               </SelectTrigger>
               <SelectContent>
@@ -104,17 +115,19 @@ export function ConfigFormDialog({ open, onOpenChange }: { open: boolean; onOpen
                 ))}
               </SelectContent>
             </Select>
-            {errors.source_connection_id && (
-              <p className="text-xs text-destructive">{errors.source_connection_id.message}</p>
-            )}
+            <FieldError id="config-source-error" message={errors.source_connection_id?.message} />
           </div>
-          <div className="grid gap-2">
-            <Label>Target Connection</Label>
+          <div className="grid gap-1.5">
+            <Label htmlFor="config-target">Target Connection</Label>
             <Select
               value={targetId ? String(targetId) : undefined}
               onValueChange={(v) => setValue("target_connection_id", Number(v))}
             >
-              <SelectTrigger>
+              <SelectTrigger
+                id="config-target"
+                aria-invalid={!!errors.target_connection_id}
+                aria-describedby={errors.target_connection_id ? "config-target-error" : undefined}
+              >
                 <SelectValue placeholder="Pilih koneksi" />
               </SelectTrigger>
               <SelectContent>
@@ -125,14 +138,12 @@ export function ConfigFormDialog({ open, onOpenChange }: { open: boolean; onOpen
                 ))}
               </SelectContent>
             </Select>
-            {errors.target_connection_id && (
-              <p className="text-xs text-destructive">{errors.target_connection_id.message}</p>
-            )}
+            <FieldError id="config-target-error" message={errors.target_connection_id?.message} />
           </div>
-          <div className="grid gap-2">
-            <Label>Mode Default</Label>
+          <div className="grid gap-1.5">
+            <Label htmlFor="config-mode">Mode Default</Label>
             <Select value={defaultMode} onValueChange={(v) => setValue("default_mode", v as ValidationMode)}>
-              <SelectTrigger>
+              <SelectTrigger id="config-mode">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
