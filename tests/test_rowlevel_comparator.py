@@ -1,9 +1,11 @@
+import numpy as np
 import pandas as pd
 
 from validation_core.rowlevel.comparator import (
     column_diff_mask,
     composite_key,
     compare_chunk_multi,
+    to_plain,
 )
 
 
@@ -71,6 +73,94 @@ class TestNumericTolerance:
         b = pd.Series([100.00001])  # diff = 1e-5
         assert list(column_diff_mask(a, b, 1.0)) == [False]  # default tolerance (rel_tol=1e-6) absorbs it
         assert list(column_diff_mask(a, b, 1.0, rel_tol=1e-9, abs_tol=1e-12)) == [True]  # tightened catches it
+
+
+class TestArrayColumns:
+    """Regression coverage for array/JSON columns: these fell through to the
+    string path, which compares the driver's REPR — so an
+    `asset_classifications_id` column reported a value diff on every single
+    row when the two engines only disagreed about element ORDER
+    (`[1, 2, 3]` vs `[2, 1, 3]`) or element TYPE (`np.int64(1)` vs `"1"`)."""
+
+    def test_same_elements_different_order_is_equal(self):
+        a = pd.Series([[1, 2, 3], [4, 5]])
+        b = pd.Series([[2, 1, 3], [5, 4]])
+        assert list(column_diff_mask(a, b, 1.0)) == [False, False]
+
+    def test_numpy_element_types_do_not_matter(self):
+        # Exactly the screenshot case: both sides are lists of np.int64,
+        # differing only in position.
+        a = pd.Series([[np.int64(1), np.int64(2), np.int64(3)]])
+        b = pd.Series([[np.int64(2), np.int64(1), np.int64(3)]])
+        assert list(column_diff_mask(a, b, 1.0)) == [False]
+
+    def test_mixed_element_types_are_equal_when_values_match(self):
+        a = pd.Series([[1, 2, 3], [10]])
+        b = pd.Series([["2", "1", "3"], [10.0]])
+        assert list(column_diff_mask(a, b, 1.0)) == [False, False]
+
+    def test_json_encoded_array_matches_native_array(self):
+        a = pd.Series([[1, 2, 3]])
+        b = pd.Series(["[3, 2, 1]"])
+        assert list(column_diff_mask(a, b, 1.0)) == [False]
+
+    def test_genuine_membership_difference_is_still_flagged(self):
+        a = pd.Series([[1, 2, 3], [1, 2], [1, 2, 2]])
+        b = pd.Series([[1, 2, 4], [1, 2, 3], [1, 2]])  # value / length / multiplicity
+        assert list(column_diff_mask(a, b, 1.0)) == [True, True, True]
+
+    def test_order_can_be_made_significant(self):
+        a = pd.Series([[1, 2, 3]])
+        b = pd.Series([[2, 1, 3]])
+        assert list(column_diff_mask(a, b, 1.0, array_order_insensitive=False)) == [True]
+
+    def test_null_and_empty_array_handling(self):
+        a = pd.Series([None, [], [1]], dtype=object)
+        b = pd.Series([None, [], None], dtype=object)
+        # both-null is equal; [] == []; an array vs NULL is a genuine diff
+        assert list(column_diff_mask(a, b, 1.0)) == [False, False, True]
+
+    def test_nested_arrays_and_objects(self):
+        a = pd.Series([[[1, 2], [3]], [{"a": 1, "b": 2}]])
+        b = pd.Series([[[3], [2, 1]], [{"b": 2, "a": 1}]])
+        assert list(column_diff_mask(a, b, 1.0)) == [False, False]
+
+    def test_large_integer_elements_are_compared_exactly(self):
+        # The float tolerance must not leak into array elements either --
+        # 1e-6 * 10_000_000 = 10 would otherwise hide an off-by-one id.
+        a = pd.Series([[10_000_000]])
+        b = pd.Series([[10_000_001]])
+        assert list(column_diff_mask(a, b, 1.0)) == [True]
+
+    def test_bigint_elements_keep_full_precision(self):
+        # Past 2**53 a float round-trip drops the last digits, which would
+        # make two DIFFERENT ids compare equal -- exact int all the way.
+        a = pd.Series([[9007199254740993], ["9007199254740993"]])
+        b = pd.Series([[9007199254740992], [9007199254740993]])
+        assert list(column_diff_mask(a, b, 1.0)) == [True, False]
+
+    def test_float_elements_still_absorb_precision_noise(self):
+        a = pd.Series([[482.437346437]])
+        b = pd.Series([[482.43734643734643]])
+        assert list(column_diff_mask(a, b, 1.0)) == [False]
+
+    def test_plain_string_column_starting_with_bracket_is_unaffected(self):
+        a = pd.Series(["[draft] title", "plain"])
+        b = pd.Series(["[draft] title", "other"])
+        assert list(column_diff_mask(a, b, 1.0)) == [False, True]
+
+    def test_diff_record_values_are_plain_python(self):
+        # Persisted via str(value); numpy>=2 reprs scalars as `np.int64(1)`.
+        source = pd.DataFrame({"id": [1], "tags": [[np.int64(1), np.int64(2)]]})
+        target = pd.DataFrame({"id": [1], "tags": [[np.int64(9)]]})
+        _, _, diffs = compare_chunk_multi(source, target, ["id"], ["tags"], "full", 1.0)
+        assert str(diffs[0]["source_value"]) == "[1, 2]"
+        assert str(diffs[0]["target_value"]) == "[9]"
+
+    def test_to_plain_leaves_scalars_alone(self):
+        assert to_plain(np.int64(5)) == 5
+        assert to_plain("x") == "x"
+        assert to_plain(None) is None
 
 
 class TestCompareChunkMulti:

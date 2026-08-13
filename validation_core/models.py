@@ -59,6 +59,15 @@ class RunSettings:
     # docstring for why).
     numeric_rel_tolerance: float = 1e-6
     numeric_abs_tolerance: float = 1e-9
+    # Row-level array/JSON value-diff comparison. Array columns (ClickHouse
+    # Array(...), MySQL/Postgres JSON) are compared by canonical CONTENT, not
+    # by the driver's repr — element type is normalized (1, 1.0, "1" and
+    # np.int64(1) are one value) and, with this flag on, element ORDER is
+    # ignored, so [1,2,3] and [2,1,3] are equal (a multiset compare —
+    # duplicates and length still count). Set to False for columns where the
+    # array position carries meaning (e.g. an ordered path/sequence) and a
+    # reordering is a genuine difference.
+    array_order_insensitive: bool = True
     retry_max: int = 3
     retry_backoff_seconds: int = 20
     heartbeat_seconds: int = 30

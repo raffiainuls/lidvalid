@@ -92,6 +92,7 @@ def build_run_settings(config: models.ValidationConfig) -> RunSettings:
         "table_concurrency", "skip_period_breakdown", "fuzzy_threshold", "retry_max",
         "retry_backoff_seconds", "heartbeat_seconds", "rowlevel_sample_cap",
         "numeric_rel_tolerance", "numeric_abs_tolerance", "rowlevel_target_chunk_rows",
+        "array_order_insensitive",
     ):
         if field_name in overrides:
             value = overrides[field_name]

@@ -250,6 +250,7 @@ class RowLevelValidator:
             m_src, m_tgt, recs = compare_chunk_multi(
                 d1, d2, key_columns, value_columns, self.mode, self.settings.fuzzy_threshold,
                 self.settings.numeric_rel_tolerance, self.settings.numeric_abs_tolerance,
+                self.settings.array_order_insensitive,
             )
 
             missing_source_count += len(m_src)
