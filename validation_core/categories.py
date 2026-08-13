@@ -130,6 +130,9 @@ def ceil_stat(v) -> int:
     MySQL AVG gives 4 decimals, ClickHouse full precision), so raw float
     comparison flags false mismatches. The 1e-9 nudge keeps float noise like
     4.0000000000001 from ceiling up to 5.
+
+    Callers must filter NaN/±inf first (there is no integer for either;
+    math.ceil raises OverflowError on inf) — values_match does this.
     """
     return math.ceil(float(v) - 1e-9)
 
@@ -151,8 +154,19 @@ def values_match(sv, tv) -> bool:
         sv_f, tv_f = float(sv), float(tv)
         if math.isnan(sv_f) or math.isnan(tv_f):
             return True  # one side NaN post-cast — treat as skip, not a mismatch
+        # Infinity has no integer form: math.ceil(inf) raises OverflowError and
+        # crashed the whole table run (real incident: a SUM over a Float64/
+        # DOUBLE column overflowing, and float(Decimal) of an out-of-range
+        # DECIMAL sum, both land here as ±inf). Compare directly instead:
+        # same-signed infinities on both sides agree as far as the engines can
+        # tell, inf-vs-finite (or +inf vs -inf) is a genuine mismatch.
+        if math.isinf(sv_f) or math.isinf(tv_f):
+            return sv_f == tv_f
         return ceil_stat(sv_f) == ceil_stat(tv_f)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
+        # OverflowError also covers float(huge_int) — a Python int wider than
+        # a double (ClickHouse Int128/UInt256 sums) never reaches the isinf
+        # guard above, so it falls through to the exact string compare below.
         def _norm(v):
             return re.sub(r'\.0+$', '', str(v).strip())
         return _norm(sv) == _norm(tv)
