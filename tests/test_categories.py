@@ -70,6 +70,29 @@ class TestValuesMatch:
         assert values_match(float("nan"), 5) is True
         assert values_match(5, float("nan")) is True
 
+    def test_infinity_does_not_crash_and_compares_directly(self):
+        # math.ceil(inf) raises OverflowError -- used to kill the whole table
+        # run from _calc_stat_mismatch. Both sides inf = agree; inf vs finite
+        # (or opposite signs) = real mismatch.
+        inf = float("inf")
+        assert values_match(inf, inf) is True
+        assert values_match(-inf, -inf) is True
+        assert values_match(inf, -inf) is False
+        assert values_match(inf, 5) is False
+        assert values_match(5, inf) is False
+
+    def test_decimal_overflowing_to_inf_is_handled(self):
+        from decimal import Decimal
+        assert values_match(Decimal("1e400"), Decimal("1e400")) is True
+        assert values_match(Decimal("1e400"), 5) is False
+
+    def test_int_too_wide_for_double_falls_back_to_exact_compare(self):
+        # float(10**400) raises OverflowError, not inf (ClickHouse Int128/
+        # UInt256 sums arrive as plain Python ints).
+        huge = 10 ** 400
+        assert values_match(huge, huge) is True
+        assert values_match(huge, huge + 1) is False
+
 
 def test_meta_columns_is_superset_of_both_legacy_tools():
     # validation-data PIPELINE_COLS ∪ validation_database CLICKHOUSE_META_COLUMNS
