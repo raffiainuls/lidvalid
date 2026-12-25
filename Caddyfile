@@ -2,3 +2,37 @@
     reverse_proxy app:8000
     encode gzip
 }
+
+tradingapp.raffs.biz.id {
+    reverse_proxy host.docker.internal:3001
+    encode gzip
+}
+
+tradingapp-api.raffs.biz.id {
+    reverse_proxy host.docker.internal:8000
+    encode gzip
+}
+
+dataklin.raffs.biz.id {
+    reverse_proxy host.docker.internal:3005
+    encode gzip
+}
+
+api.dataklin.raffs.biz.id {
+    reverse_proxy host.docker.internal:8005
+    encode gzip
+}
+
+portfolio.raffs.biz.id {
+    reverse_proxy my-portfolio:80
+    encode gzip
+}
+
+passbolt.raffs.biz.id {
+    reverse_proxy https://passbolt:443 {
+        transport http {
+            # Self-signed certificate, traffic stays on the internal Docker network
+            tls_insecure_skip_verify
+        }
+    }
+}
